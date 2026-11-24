@@ -39,40 +39,6 @@ def check_tools(platform, need_prog_tool: bool = True, need_port: bool = True) -
                 return os.environ[port]
 
 
-def xilinx_tools_installed():
-    """
-    Return whether Vivado is installed, by checking if the VIVADO environment variable is set,
-    or if the binary exists on PATH.
-
-    This variable should point to the binary itself, not just the folder it's located in
-    (ie, /tools/Xilinx/Vivado/2023.1/bin/vivado, not /tools/Xilinx/Vivado/2023.1/bin)
-    """
-    from shutil import which
-
-    return ("VIVADO" in os.environ) or (which("vivado") is not None)
-
-
-def ice40_tools_installed():
-    """
-    Return whether the ice40 tools are installed, by checking if the YOSYS, NEXTPNR_ICE40,
-    ICEPACK, and ICEPROG environment variables are defined, or if the binaries exist on PATH.
-
-    # These variables should point to the binaries themselves, not just the folder it's located in
-    # (ie, /tools/oss-cad-suite/bin/yosys, not /tools/oss-cad-suite/bin/)
-    """
-
-    # Check environment variables
-    env_vars = ["YOSYS", "NEXTPNR_ICE40", "ICEPACK", "ICEPROG"]
-    if all(var in os.environ for var in env_vars):
-        return True
-
-    # Check PATH
-    binaries = ["yosys", "nextpnr-ice40", "icepack", "iceprog"]
-    from shutil import which
-
-    return all(which(b) for b in binaries)
-
-
 def jumble(iterable):
     """
     Returns the provided iterable, but with every element moved to a random
@@ -164,3 +130,18 @@ def simulate(top):
         return wrapper
 
     return decorator
+
+
+def get_build_dir() -> Path:
+    """
+    Return a directory under build/ named after the currently running pytest test.
+    """
+
+    # test_name is of the form "test_mem_core_hw.py::test_mem_core[platform47-fpga_to_host-1-1024] (call)"
+    test_name = os.environ.get("PYTEST_CURRENT_TEST")
+    if test_name is None:
+        return Path("build")
+
+    dir_name = test_name.split(" ")[0].split("::")[-1]
+    dir_name = dir_name.replace("[", "__").replace("]", "").replace("-", "_")
+    return Path("build") / dir_name
