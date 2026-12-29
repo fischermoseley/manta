@@ -24,6 +24,7 @@ git clone https://github.com/fischermoseley/manta.git
 cd manta
 uv sync --locked
 uv run pre-commit install
+cp .env.template .env # after copying, modify .env to point to the tools on your machine
 source .venv/bin/activate # optional, but convenient!
 ```
 

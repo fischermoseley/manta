@@ -21,3 +21,4 @@ manta.v
 .coverage
 coverage.xml
 coverage.md
+.env

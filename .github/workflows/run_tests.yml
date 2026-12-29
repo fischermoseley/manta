@@ -18,13 +18,13 @@ jobs:
         run: |
           uv python install
           uv sync --locked
+          cp .env.template .env
 
       - name: Run pre-commit against all files
         run: make pre-commit
 
       - name: Run tests
         run: |
-          source .env
           make test
           cat coverage.md >> $GITHUB_STEP_SUMMARY
 
