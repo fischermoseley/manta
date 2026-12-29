@@ -33,7 +33,7 @@ dependencies = [
     "amaranth[builtin-yosys]>=0.5.0",
     "PyYAML",
     "pyserial",
-    "liteeth==2023.12",
+    "liteeth==2024.12",
     "pyvcd",
 ]
 
