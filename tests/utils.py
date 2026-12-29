@@ -98,14 +98,6 @@ async def write_register(module, ctx, addr, data):
     await ctx.tick()
 
 
-def make_build_dir_if_it_does_not_exist_already():
-    """
-    Make build/ if it doesn't exist already.
-    """
-
-    Path("build").mkdir(parents=True, exist_ok=True)
-
-
 def simulate(top):
     """
     A decorator for running behavioral simulation using Amaranth's built-in
@@ -115,16 +107,16 @@ def simulate(top):
     """
 
     def decorator(testbench):
-        make_build_dir_if_it_does_not_exist_already()
 
         def wrapper(*args, **kwargs):
             sim = Simulator(top)
             sim.add_clock(1e-6)  # 1 MHz
             sim.add_testbench(testbench)
 
-            vcd_path = "build/" + testbench.__name__ + ".vcd"
+            vcd_path = get_build_dir().with_suffix(".vcd")
+            vcd_path.parent.mkdir(parents=True, exist_ok=True)
 
-            with sim.write_vcd(vcd_path):
+            with sim.write_vcd(str(vcd_path)):
                 sim.run()
 
         return wrapper
@@ -135,6 +127,7 @@ def simulate(top):
 def get_build_dir() -> Path:
     """
     Return a directory under build/ named after the currently running pytest test.
+    For example, "build/test_mem_core_hw/test_mem_core__platform45_fpga_to_host_1_2".
     """
 
     # test_name is of the form "test_mem_core_hw.py::test_mem_core[platform47-fpga_to_host-1-1024] (call)"
@@ -142,6 +135,11 @@ def get_build_dir() -> Path:
     if test_name is None:
         return Path("build")
 
-    dir_name = test_name.split(" ")[0].split("::")[-1]
+    # When passing test files to pytest explicitly, PYTEST_CURRENT_TEST will be prefixed with
+    # tests/. For instance, running `pytest tests/test_mem_core_hw.py` sets PYTEST_CURRENT_TEST
+    # to "test_mem_core_hw.py::test_mem_core[platform47-fpga_to_host-1-1024] (call)"
+    dir_name = test_name.removeprefix("tests/")
+
+    dir_name = dir_name.split(" ")[0].replace(".py::", "/")
     dir_name = dir_name.replace("[", "__").replace("]", "").replace("-", "_")
     return Path("build") / dir_name
