@@ -1,3 +1,5 @@
+from typing import overload
+
 from amaranth import *
 from serial import Serial
 
@@ -14,7 +16,14 @@ class UARTInterface(Elaboratable):
     the FPGA.
     """
 
-    def __init__(self, port, baudrate, clock_freq, stall_interval=16, chunk_size=256):
+    def __init__(
+        self,
+        port: str,
+        baudrate: float,
+        clock_freq: float,
+        stall_interval: int = 16,
+        chunk_size: int = 256,
+    ):
         """
         This function is the main mechanism for configuring a UART Interface
         in an Amaranth-native design.
@@ -28,16 +37,16 @@ class UARTInterface(Elaboratable):
                 if your port isn't automatically detected then just specify the
                 port manually.
 
-            baudrate (float | int): The baudrate of the serial port. Generally,
+            baudrate (float): The baudrate of the serial port. Generally,
                 this should be set to the maximum baudrate supported by the
                 USB/UART chip on your dev board for fastest operation.
 
-            clock_freq (float | int): The frequency of the clock provided to
+            clock_freq (float): The frequency of the clock provided to
                 this module, in Hertz (Hz). This is used to calculate an
                 appropriate prescaler onboard the FPGA to achieve the desired
                 baudrate.
 
-            stall_interval (Optional[int]): The number of read requests to send
+            stall_interval (int): The number of read requests to send
                 before sending a stall byte. This prevents packets from being
                 dropped if the FPGA's baudrate is less than the USB-Serial
                 adapter's baudrate. This is usually caused by a mismatch
@@ -45,7 +54,7 @@ class UARTInterface(Elaboratable):
                 FPGA fabric. See issue #18 on GitHub. Reduce this if Manta
                 reports that bytes are being dropped.
 
-            chunk_size (Optional[int]): The number of read requests to send at
+            chunk_size (int): The number of read requests to send at
                 a time. Since the FPGA responds to read requests almost
                 instantly, sending them in batches prevents the host machine's
                 input buffer from overflowing. Reduce this if Manta reports
@@ -74,7 +83,7 @@ class UARTInterface(Elaboratable):
         self.bus_i = Signal(InternalBus())
 
     @classmethod
-    def from_config(cls, config):
+    def from_config(cls, config: dict[str, Any]) -> Self:
         integer_options = [
             "clock_freq",
             "baudrate",
@@ -104,7 +113,7 @@ class UARTInterface(Elaboratable):
 
         return cls(**sanitized_config)
 
-    def to_config(self):
+    def to_config(self) -> dict[str, Any]:
         return {
             "port": self._port,
             "baudrate": self._baudrate,
@@ -113,7 +122,7 @@ class UARTInterface(Elaboratable):
             "chunk_size": self._chunk_size,
         }
 
-    def _check_config(self):
+    def _check_config(self) -> None:
         # Ensure a serial port has been given
         if self._port is None:
             raise ValueError("No serial port provided to UART interface.")
@@ -142,7 +151,7 @@ class UARTInterface(Elaboratable):
                 "specified clock frequency."
             )
 
-    def _get_serial_device(self):
+    def _get_serial_device(self) -> Serial:
         """
         Return an open PySerial serial device if one exists, otherwise, open
         one and return it.
@@ -188,7 +197,7 @@ class UARTInterface(Elaboratable):
         self._serial_device = Serial(chosen_port.device, self._baudrate, timeout=1)
         return self._serial_device
 
-    def get_top_level_ports(self):
+    def get_top_level_ports(self) -> list[Signal]:
         """
         Return the Amaranth signals that should be included as ports in the
         top-level Manta module.
@@ -196,10 +205,15 @@ class UARTInterface(Elaboratable):
         return [self.rx, self.tx]
 
     @property
-    def clock_freq(self):
+    def clock_freq(self) -> float:
         return self._clock_freq
 
-    def read(self, addrs):
+    @overload
+    def read(self, addrs: int) -> int: ...
+    @overload
+    def read(self, addrs: list[int]) -> list[int]: ...
+
+    def read(self, addrs: int | list[int]) -> int | list[int]:
         """
         Read the data stored in a set of address on Manta's internal memory.
         Addresses must be specified as either integers or a list of integers.
@@ -248,7 +262,7 @@ class UARTInterface(Elaboratable):
 
         return data
 
-    def write(self, addrs, data):
+    def write(self, addrs: int | list[int], datas: int | list[int]) -> None:
         """
         Write the provided data into the provided addresses in Manta's internal
         memory. Addresses and data must be specified as either integers or a
@@ -256,17 +270,17 @@ class UARTInterface(Elaboratable):
         """
 
         # Handle a single integer address and data
-        if isinstance(addrs, int) and isinstance(data, int):
-            return self.write([addrs], [data])
+        if isinstance(addrs, int) and isinstance(datas, int):
+            return self.write([addrs], [datas])
 
         # Make sure address and data are all integers
-        if not isinstance(addrs, list) or not isinstance(data, list):
+        if not isinstance(addrs, list) or not isinstance(datas, list):
             raise TypeError("Write addresses and data must be an integer or list of integers.")
 
         if not all(isinstance(a, int) for a in addrs):
             raise TypeError("Write addresses must be all be integers.")
 
-        if not all(isinstance(d, int) for d in data):
+        if not all(isinstance(d, int) for d in datas):
             raise TypeError("Write data must all be integers.")
 
         # Since the FPGA doesn't issue any responses to write requests, we
@@ -274,11 +288,11 @@ class UARTInterface(Elaboratable):
         # send the data as chunks as the to avoid overflowing the input buffer.
 
         # Encode addrs and data into write requests
-        bytes_out = "".join([f"W{a:04X}{d:04X}\r\n" for a, d in zip(addrs, data, strict=True)])
+        bytes_out = "".join([f"W{a:04X}{d:04X}\r\n" for a, d in zip(addrs, datas, strict=True)])
         ser = self._get_serial_device()
         ser.write(bytes_out.encode("ascii"))
 
-    def _decode_read_response(self, response_bytes):
+    def _decode_read_response(self, response_bytes: bytes) -> int:
         """
         Check that read response is formatted properly, and return the encoded
         data if so.

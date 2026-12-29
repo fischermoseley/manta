@@ -1,7 +1,12 @@
 from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING, Any, Self
 
-from amaranth import Elaboratable
+from amaranth import Elaboratable, Module, Signal
 from amaranth.lib import data
+
+if TYPE_CHECKING:
+    from manta.ethernet import EthernetInterface
+    from manta.uart import UARTInterface
 
 
 class MantaCore(ABC, Elaboratable):
@@ -9,12 +14,12 @@ class MantaCore(ABC, Elaboratable):
     # top_level_ports are intended to be only gettable. Do not implement
     # setters for them in subclasses.
 
-    base_addr = None
-    interface = None
+    base_addr: int = 0
+    interface: "UARTInterface | EthernetInterface | None" = None
 
     @property
     @abstractmethod
-    def max_addr(self):
+    def max_addr(self) -> int:
         """
         Return the maximum addresses in memory used by the core. The address
         space used by the core extends from `base_addr` to the number returned
@@ -23,26 +28,26 @@ class MantaCore(ABC, Elaboratable):
 
     @property
     @abstractmethod
-    def top_level_ports(self):
+    def top_level_ports(self) -> list[Signal]:
         """
         Return the Amaranth signals that should be included as ports in the
         top-level Manta module.
         """
 
     @abstractmethod
-    def to_config(self):
+    def to_config(self) -> dict[str, Any]:
         """
         Return a dictionary containing the core's configuration (i.e., the
         content of the core's section of the `manta.yaml` file).
         """
 
     @abstractmethod
-    def elaborate(self, platform):
+    def elaborate(self, platform) -> Module:
         pass
 
     @classmethod
     @abstractmethod
-    def from_config(cls, config):
+    def from_config(cls, config) -> Self:
         """
         Return an instance of the core, given the section of the Manta
         configuration file (as a Python dictionary) that contains the core's

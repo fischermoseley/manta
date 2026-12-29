@@ -153,6 +153,7 @@ class LogicAnalyzerCapture:
             clock = writer.register_var("manta", "clk", "wire", size=1)
 
             # Include a trigger signal such would be meaningful (ie, we didn't trigger immediately)
+            trigger = None
             if self._trigger_mode == TriggerModes.SINGLE_SHOT:
                 trigger = writer.register_var("manta", "trigger", "wire", size=1)
 
@@ -164,7 +165,7 @@ class LogicAnalyzerCapture:
                 writer.change(clock, sample_timestamp, sample_index % 2 == 0)
 
                 # Set the trigger (if there is one)
-                if self._trigger_mode == TriggerModes.SINGLE_SHOT:
+                if trigger:
                     triggered = (sample_index // 2) >= self._trigger_location
                     writer.change(trigger, sample_timestamp, triggered)
 

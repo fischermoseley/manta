@@ -1,4 +1,5 @@
 from math import ceil
+from typing import overload
 
 from amaranth import *
 from amaranth.lib.memory import Memory
@@ -13,7 +14,7 @@ class MemoryCore(MantaCore):
     and the other provided to user logic.
     """
 
-    def __init__(self, mode, width, depth):
+    def __init__(self, mode: str, width: int, depth: int):
         """
         Create a Memory Core with the given width and depth.
 
@@ -85,14 +86,14 @@ class MemoryCore(MantaCore):
             self._mems += [Memory(shape=n_partial, depth=self._depth, init=[0] * self._depth)]
 
     @property
-    def top_level_ports(self):
+    def top_level_ports(self) -> list[Signal]:
         return self._top_level_ports
 
     @property
-    def max_addr(self):
+    def max_addr(self) -> int:
         return self.base_addr + (self._depth * self._n_mems)
 
-    def to_config(self):
+    def to_config(self) -> dict[str, Any]:
         return {
             "type": "memory",
             "mode": self._mode,
@@ -101,7 +102,7 @@ class MemoryCore(MantaCore):
         }
 
     @classmethod
-    def from_config(cls, config):
+    def from_config(cls, config: dict[str, Any]) -> Self:
         # Check for unrecognized options
         valid_options = ["type", "depth", "width", "mode"]
         for option in config:
@@ -140,7 +141,7 @@ class MemoryCore(MantaCore):
 
         return cls(mode, width, depth)
 
-    def _tie_mems_to_bus(self, m):
+    def _tie_mems_to_bus(self, m: Module) -> None:
         for i, mem in enumerate(self._mems):
             # Compute address range corresponding to this chunk of memory
             start_addr = self.base_addr + (i * self._depth)
@@ -208,7 +209,7 @@ class MemoryCore(MantaCore):
                 ):
                     m.d.sync += self.bus_o.data.eq(read_port.data)
 
-    def _tie_mems_to_user_logic(self, m):
+    def _tie_mems_to_user_logic(self, m: Module) -> None:
         # Handle write ports
         if self._mode in ["fpga_to_host", "bidirectional"]:
             for i, mem in enumerate(self._mems):
@@ -248,7 +249,12 @@ class MemoryCore(MantaCore):
         self._tie_mems_to_user_logic(m)
         return m
 
-    def _convert_user_to_bus_addr(self, addrs):
+    @overload
+    def _convert_user_to_bus_addr(self, addrs: int) -> int: ...
+    @overload
+    def _convert_user_to_bus_addr(self, addrs: list[int]) -> list[int]: ...
+
+    def _convert_user_to_bus_addr(self, addrs: int | list[int]) -> int | list[int]:
         """
         Convert user address space to bus address space. For instance, for a
         core with base address 10 and width 33, reading from address 4 is
@@ -265,7 +271,12 @@ class MemoryCore(MantaCore):
 
         return bus_addrs
 
-    def read(self, addrs):
+    @overload
+    def read(self, addrs: int) -> int: ...
+    @overload
+    def read(self, addrs: list[int]) -> list[int]: ...
+
+    def read(self, addrs: int | list[int]) -> int | list[int]:
         """
         Read the data stored in the Memory Core at one or many address.
 
@@ -300,7 +311,7 @@ class MemoryCore(MantaCore):
         data_chunks = split_into_chunks(datas, self._n_mems)
         return [words_to_value(chunk) for chunk in data_chunks]
 
-    def write(self, addrs, datas):
+    def write(self, addrs: int | list[int], datas: int | list[int]) -> None:
         """
         Write data to the Memory core at one or many addresses.
 

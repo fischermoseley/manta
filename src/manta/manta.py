@@ -56,22 +56,29 @@ class Manta(Elaboratable):
         manta = cls()
 
         # Add interface
-        if "uart" in config:
-            manta.interface = UARTInterface.from_config(config["uart"])
-
-        elif "ethernet" in config:
-            manta.interface = EthernetInterface.from_config(config["ethernet"])
+        match (config.get("uart"), config.get("ethernet")):
+            case (None, None):
+                raise ValueError("No interface specified in configuration file.")
+            case (uart, None):
+                manta.interface = UARTInterface.from_config(uart)
+            case (None, ethernet):
+                manta.interface = EthernetInterface.from_config(ethernet)
+            case _:
+                raise ValueError("Only one interface may be specified.")
 
         # Add cores
         for name, attrs in config["cores"].items():
-            if attrs["type"] == "io":
-                core = IOCore.from_config(attrs)
-
-            elif attrs["type"] == "logic_analyzer":
-                core = LogicAnalyzerCore.from_config(attrs)
-
-            elif attrs["type"] == "memory":
-                core = MemoryCore.from_config(attrs)
+            match attrs.get("type"):
+                case "io":
+                    core = IOCore.from_config(attrs)
+                case "logic_analyzer":
+                    core = LogicAnalyzerCore.from_config(attrs)
+                case "memory":
+                    core = MemoryCore.from_config(attrs)
+                case None:
+                    raise ValueError(f"No type specified for core '{name}'.")
+                case unknown:
+                    raise ValueError(f"Unrecognized type '{unknown}' for core '{name}'.")
 
             setattr(manta.cores, name, core)
 

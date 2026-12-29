@@ -11,7 +11,11 @@ class IOCore(MantaCore):
     arbitrary size.
     """
 
-    def __init__(self, inputs=None, outputs=None):
+    def __init__(
+        self,
+        inputs: list[Signal] | None = None,
+        outputs: list[Signal] | None = None,
+    ) -> None:
         """
         Create an IO Core, with the given input and output probes.
 
@@ -19,12 +23,12 @@ class IOCore(MantaCore):
         Amaranth-native design.
 
         Args:
-            inputs (Optional[List[amaranth.Signal]]): A list of
+            inputs (list[amaranth.Signal] | None): A list of
                 Amaranth Signals to use as inputs. Defaults to an empty list.
                 This parameter is somewhat optional as an IO Core must have
                 at least one probe, but it need not be an input.
 
-            outputs (Optional[List[amaranth.Signal]]): A list of
+            outputs (list[amaranth.Signal] | None): A list of
                 Amaranth Signals to use as outputs. Defaults to an empty list.
                 This parameter is somewhat optional as an IO Core must have
                 at least one probe, but it need not be an output.
@@ -39,22 +43,22 @@ class IOCore(MantaCore):
 
         # Internal Signals
         self._strobe = Signal()
-        self._input_bufs = [Signal(len(p), name=p.name + "_buf") for p in self._inputs]
+        self._input_bufs = [Signal(len(p), name=f"{p.name}_buf") for p in self._inputs]
         self._output_bufs = [
-            Signal(len(p), name=p.name + "_buf", init=p.init) for p in self._outputs
+            Signal(len(p), name=f"{p.name}_buf", init=p.init) for p in self._outputs
         ]
 
     @property
-    def top_level_ports(self):
+    def top_level_ports(self) -> list[Signal]:
         return self._inputs + self._outputs
 
     @property
-    def max_addr(self):
+    def max_addr(self) -> int:
         self._make_memory_map()
         return self._max_addr
 
     @classmethod
-    def from_config(cls, config):
+    def from_config(cls, config: dict[str, Any]) -> Self:
         inputs = config.get("inputs", {})
         outputs = config.get("outputs", {})
 
@@ -87,9 +91,6 @@ class IOCore(MantaCore):
             if not isinstance(name, str):
                 raise TypeError(f"Output probe '{name}' has invalid name, names must be strings.")
 
-            if not isinstance(attrs, int) and not isinstance(attrs, dict):
-                raise TypeError(f"Unrecognized format for output probe '{name}'.")
-
             if isinstance(attrs, int):
                 if not attrs > 0:
                     raise ValueError(f"Output probe '{name}' must have positive width.")
@@ -97,7 +98,7 @@ class IOCore(MantaCore):
                 width = attrs
                 initial_value = 0
 
-            if isinstance(attrs, dict):
+            elif isinstance(attrs, dict):
                 # Check that each output probe has only recognized options
                 valid_options = ["width", "initial_value"]
                 for option in attrs:
@@ -124,11 +125,14 @@ class IOCore(MantaCore):
                     check_value_fits_in_bits(attrs["initial_value"], width)
                     initial_value = attrs["initial_value"]
 
+            else:
+                raise TypeError(f"Unrecognized format for output probe '{name}'.")
+
             output_signals += [Signal(width, name=name, init=initial_value)]
 
         return cls(inputs=input_signals, outputs=output_signals)
 
-    def to_config(self):
+    def to_config(self) -> dict[str, Any]:
         config = {}
         config["type"] = "io"
 
@@ -142,7 +146,7 @@ class IOCore(MantaCore):
 
         return config
 
-    def _make_memory_map(self):
+    def _make_memory_map(self) -> None:
         self._memory_map = {}
 
         # Add strobe register
@@ -199,7 +203,7 @@ class IOCore(MantaCore):
 
         return m
 
-    def set_probe(self, probe, value):
+    def set_probe(self, probe: str | Signal, value: int) -> None:
         """
         Set the value of an output probe on the FPGA.
 
@@ -260,7 +264,7 @@ class IOCore(MantaCore):
         self.interface.write(self.base_addr, 1)
         self.interface.write(self.base_addr, 0)
 
-    def get_probe(self, probe):
+    def get_probe(self, probe: str | Signal) -> int:
         """
         Get the value of an input or output probe on the FPGA.
 

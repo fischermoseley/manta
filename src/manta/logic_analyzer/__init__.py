@@ -20,7 +20,7 @@ class LogicAnalyzerCore(MantaCore):
     as methods for reading and writing the value of a register.
     """
 
-    def __init__(self, sample_depth, probes):
+    def __init__(self, sample_depth: int, probes: list[Signal]):
         """
         Create a Logic Analyzer Core with the given probes and sample depth.
 
@@ -49,15 +49,15 @@ class LogicAnalyzerCore(MantaCore):
         self.bus_o = Signal(InternalBus())
 
     @property
-    def max_addr(self):
+    def max_addr(self) -> int:
         self.define_submodules()
         return self._sample_mem.max_addr
 
     @property
-    def top_level_ports(self):
+    def top_level_ports(self) -> list[Signal]:
         return self._probes
 
-    def to_config(self):
+    def to_config(self) -> dict[str, Any]:
         config = {
             "type": "logic_analyzer",
             "sample_depth": self._sample_depth,
@@ -76,7 +76,7 @@ class LogicAnalyzerCore(MantaCore):
         return config
 
     @classmethod
-    def from_config(cls, config):
+    def from_config(cls, config: dict[str, Any]) -> Self:
         # Check for unrecognized options
         valid_options = [
             "type",
@@ -130,7 +130,7 @@ class LogicAnalyzerCore(MantaCore):
 
         return core
 
-    def define_submodules(self):
+    def define_submodules(self) -> None:
         self._fsm = LogicAnalyzerFSM(
             sample_depth=self._sample_depth,
             base_addr=self.base_addr,
@@ -179,7 +179,7 @@ class LogicAnalyzerCore(MantaCore):
 
         return m
 
-    def _validate_triggers(self, triggers):
+    def _validate_triggers(self, triggers: list[list[str | int]]) -> None:
         """
         This function takes a list of lists, where each sublist may have two or
         three entries.
@@ -215,14 +215,19 @@ class LogicAnalyzerCore(MantaCore):
             else:
                 raise ValueError(f"Unable to interpret trigger condition '{trigger}'.")
 
-    def set_triggers(self, trigger_mode=None, triggers=None, trigger_location=None):
+    def set_triggers(
+        self,
+        trigger_mode: TriggerModes | str,
+        triggers: list[list[str | int]] | None = None,
+        trigger_location: int | None = None,
+    ) -> None:
         """
         Args:
-            trigger_mode (TriggerMode | str):
+            trigger_mode (TriggerModes | str):
 
-            triggers (Optional[Sequence[Sequence[str | int]]]):
+            triggers (list[list[str | int]]):
 
-            trigger_location (Optional[int]):
+            trigger_location (int | None):
         """
         # Obtain trigger mode
         if isinstance(trigger_mode, TriggerModes):
@@ -283,7 +288,7 @@ class LogicAnalyzerCore(MantaCore):
             else:
                 self._trigger_location = trigger_location
 
-    def capture(self):
+    def capture(self) -> LogicAnalyzerCapture:
         """
         Performs a capture, recording the state of all probes to memory.
 

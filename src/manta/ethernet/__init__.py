@@ -1,5 +1,6 @@
 import socket
 from random import getrandbits
+from typing import overload
 
 from amaranth import *
 from amaranth.hdl import IOPort
@@ -15,7 +16,15 @@ class EthernetInterface(Elaboratable):
     machine and the FPGA.
     """
 
-    def __init__(self, phy, clk_freq, fpga_ip_addr, host_ip_addr, udp_port=2001, **kwargs):
+    def __init__(
+        self,
+        phy: str,
+        clk_freq: float,
+        fpga_ip_addr: str,
+        host_ip_addr: str,
+        udp_port: int = 2001,
+        **kwargs,
+    ):
         """
         This function is the main mechanism for configuring an Ethernet
         Interface in an Amaranth-native design.
@@ -37,7 +46,7 @@ class EthernetInterface(Elaboratable):
             host_ip_addr (str): The IP address of the host machine, which the
                 FPGA will send packets back to.
 
-            udp_port (Optional[int]): The UDP port to communicate over.
+            udp_port (int): The UDP port to communicate over.
 
             **kwargs: Any additional keyword arguments to this function will
                 be passed to the LiteEth RTL generator. Some examples are
@@ -91,7 +100,7 @@ class EthernetInterface(Elaboratable):
         self._sink_ready = Signal()
         self._sink_valid = Signal()
 
-    def _check_config(self):
+    def _check_config(self) -> None:
         # Make sure UDP port is an integer in the range 0-65535
         if not isinstance(self._udp_port, int):
             raise TypeError("UDP Port must be specified as an integer between 0 and 65535.")
@@ -122,10 +131,10 @@ class EthernetInterface(Elaboratable):
                 raise ValueError(f"Invalid byte in FPGA IP: {byte}")
 
     @classmethod
-    def from_config(cls, config):
+    def from_config(cls, config: dict[str, Any]) -> Self:
         return cls(**config)
 
-    def to_config(self):
+    def to_config(self) -> dict[str, Any]:
         config = {
             "fpga_ip_addr": self._fpga_ip_addr,
             "host_ip_addr": self._host_ip_addr,
@@ -136,7 +145,7 @@ class EthernetInterface(Elaboratable):
 
         return {**config, **self._additional_config}
 
-    def get_top_level_ports(self):
+    def get_top_level_ports(self) -> list[Signal]:
         """
         Return the Amaranth signals that should be included as ports in the
         top-level Manta module.
@@ -144,14 +153,14 @@ class EthernetInterface(Elaboratable):
         return [io[2] for io in self._phy_io]
 
     @property
-    def clock_freq(self):
+    def clock_freq(self) -> float:
         return self._clk_freq
 
-    def _binarize_ip_addr(self, ip_addr):
+    def _binarize_ip_addr(self, ip_addr: str) -> int:
         octets = [bin(int(o))[2:].zfill(8) for o in ip_addr.split(".")]
         return int("".join(octets), 2)
 
-    def _define_phy_io(self, phy):
+    def _define_phy_io(self, phy: str) -> None:
         mii_phys = ["LiteEthPHYMII"]
         rmii_phys = ["LiteEthPHYRMII"]
         gmii_phys = ["LiteEthPHYGMII", "LiteEthPHYGMIIMII"]
@@ -255,7 +264,7 @@ class EthernetInterface(Elaboratable):
         mii_tx_data,
         mii_col,
         mii_crs,
-    ):
+    ) -> None:
         """
         Sets the signals used to connect to a MII PHY in an Amarnath-native
         design.
@@ -299,7 +308,7 @@ class EthernetInterface(Elaboratable):
         rmii_tx_data,
         rmii_mdc,
         rmii_mdio,
-    ):
+    ) -> None:
         """
         Sets the signals used to connect to a RMII PHY in an Amarnath-native
         design.
@@ -342,7 +351,7 @@ class EthernetInterface(Elaboratable):
         gmii_tx_data,
         gmii_col,
         gmii_crs,
-    ):
+    ) -> None:
         """
         Sets the signals used to connect to a GMII PHY in an Amarnath-native
         design.
@@ -394,7 +403,7 @@ class EthernetInterface(Elaboratable):
         rgmii_rx_data,
         rgmii_tx_ctl,
         rgmii_tx_data,
-    ):
+    ) -> None:
         """
         Sets the signals used to connect to a RGMII PHY in an Amarnath-native
         design.
@@ -433,7 +442,7 @@ class EthernetInterface(Elaboratable):
         sgmii_rxp,
         sgmii_rxn,
         sgmii_link_up,
-    ):
+    ) -> None:
         """
         Sets the signals used to connect to a SGMII PHY in an Amarnath-native
         design.
@@ -527,7 +536,12 @@ class EthernetInterface(Elaboratable):
 
         return m
 
-    def read(self, addrs):
+    @overload
+    def read(self, addrs: int) -> int: ...
+    @overload
+    def read(self, addrs: list[int]) -> list[int]: ...
+
+    def read(self, addrs: int | list[int]) -> int | list[int]:
         """
         Read the data stored in a set of address on Manta's internal memory.
         Addresses must be specified as either integers or a list of integers.
@@ -566,7 +580,7 @@ class EthernetInterface(Elaboratable):
 
             return datas
 
-    def write(self, addrs, datas):
+    def write(self, addrs: int | list[int], datas: int | list[int]) -> None:
         """
         Write the provided data into the provided addresses in Manta's internal
         memory. Addresses and data must be specified as either integers or a
@@ -601,7 +615,7 @@ class EthernetInterface(Elaboratable):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.sendto(bytes_out, (self._fpga_ip_addr, self._udp_port))
 
-    def generate_liteeth_core(self):
+    def generate_liteeth_core(self) -> str:
         """
         Generate a LiteEth core by calling a slightly modified form of the
         LiteEth standalone core generator. This passes the contents of the

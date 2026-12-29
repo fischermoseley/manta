@@ -77,3 +77,9 @@ force-exclude = true
 [tool.ruff.lint]
 extend-select = ["A", "E", "F", "UP", "B", "I", "SIM"]
 ignore = ["SIM117", "F405", "F403", "E501"]
+
+[tool.pyright]
+include = ["src"]
+exclude = ["src/manta/ethernet/liteeth_gen.py"]
+reportWildcardImportFromLibrary = false
+reportGeneralTypeIssues = false   # currently ONLY the `with m.If` noise
