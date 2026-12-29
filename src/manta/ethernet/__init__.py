@@ -6,7 +6,7 @@ from amaranth.hdl import IOPort
 
 from manta.ethernet.sink_bridge import UDPSinkBridge
 from manta.ethernet.source_bridge import UDPSourceBridge
-from manta.utils import *
+from manta.utils import InternalBus, split_into_chunks
 
 
 class EthernetInterface(Elaboratable):

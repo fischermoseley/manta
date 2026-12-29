@@ -3,7 +3,7 @@ from math import ceil
 from amaranth import *
 from amaranth.lib.memory import Memory
 
-from manta.utils import *
+from manta.utils import InternalBus, MantaCore, split_into_chunks, value_to_words, words_to_value
 
 
 class MemoryCore(MantaCore):

@@ -6,7 +6,7 @@ from manta.io_core import IOCore
 from manta.logic_analyzer import LogicAnalyzerCore
 from manta.memory_core import MemoryCore
 from manta.uart import UARTInterface
-from manta.utils import *
+from manta.utils import CoreContainer
 
 
 class Manta(Elaboratable):

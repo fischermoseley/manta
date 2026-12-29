@@ -1,6 +1,6 @@
 from amaranth import *
 
-from manta.utils import *
+from manta.utils import InternalBus
 
 
 class UDPSinkBridge(Elaboratable):

@@ -5,7 +5,7 @@ from manta.uart.receive_bridge import ReceiveBridge
 from manta.uart.receiver import UARTReceiver
 from manta.uart.transmit_bridge import TransmitBridge
 from manta.uart.transmitter import UARTTransmitter
-from manta.utils import *
+from manta.utils import InternalBus, split_into_chunks
 
 
 class UARTInterface(Elaboratable):

@@ -3,7 +3,6 @@ import logging
 from importlib.metadata import version
 
 from manta.manta import Manta
-from manta.utils import *
 
 logo = f"""
                                         .

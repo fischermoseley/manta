@@ -7,7 +7,6 @@ from vcd import VCDWriter
 
 from manta.logic_analyzer.fsm import TriggerModes
 from manta.logic_analyzer.playback import LogicAnalyzerPlayback
-from manta.utils import *
 
 logger = logging.getLogger(__name__)
 

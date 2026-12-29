@@ -2,7 +2,14 @@ from math import ceil
 
 from amaranth import *
 
-from manta.utils import *
+from manta.utils import (
+    InternalBus,
+    MantaCore,
+    check_value_fits_in_bits,
+    split_into_chunks,
+    value_to_words,
+    words_to_value,
+)
 
 
 class IOCore(MantaCore):
