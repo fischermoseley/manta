@@ -39,40 +39,6 @@ def check_tools(platform, need_prog_tool: bool = True, need_port: bool = True) -
                 return os.environ[port]
 
 
-def xilinx_tools_installed():
-    """
-    Return whether Vivado is installed, by checking if the VIVADO environment variable is set,
-    or if the binary exists on PATH.
-
-    This variable should point to the binary itself, not just the folder it's located in
-    (ie, /tools/Xilinx/Vivado/2023.1/bin/vivado, not /tools/Xilinx/Vivado/2023.1/bin)
-    """
-    from shutil import which
-
-    return ("VIVADO" in os.environ) or (which("vivado") is not None)
-
-
-def ice40_tools_installed():
-    """
-    Return whether the ice40 tools are installed, by checking if the YOSYS, NEXTPNR_ICE40,
-    ICEPACK, and ICEPROG environment variables are defined, or if the binaries exist on PATH.
-
-    # These variables should point to the binaries themselves, not just the folder it's located in
-    # (ie, /tools/oss-cad-suite/bin/yosys, not /tools/oss-cad-suite/bin/)
-    """
-
-    # Check environment variables
-    env_vars = ["YOSYS", "NEXTPNR_ICE40", "ICEPACK", "ICEPROG"]
-    if all(var in os.environ for var in env_vars):
-        return True
-
-    # Check PATH
-    binaries = ["yosys", "nextpnr-ice40", "icepack", "iceprog"]
-    from shutil import which
-
-    return all(which(b) for b in binaries)
-
-
 def jumble(iterable):
     """
     Returns the provided iterable, but with every element moved to a random
@@ -132,14 +98,6 @@ async def write_register(module, ctx, addr, data):
     await ctx.tick()
 
 
-def make_build_dir_if_it_does_not_exist_already():
-    """
-    Make build/ if it doesn't exist already.
-    """
-
-    Path("build").mkdir(parents=True, exist_ok=True)
-
-
 def simulate(top):
     """
     A decorator for running behavioral simulation using Amaranth's built-in
@@ -149,18 +107,39 @@ def simulate(top):
     """
 
     def decorator(testbench):
-        make_build_dir_if_it_does_not_exist_already()
 
         def wrapper(*args, **kwargs):
             sim = Simulator(top)
             sim.add_clock(1e-6)  # 1 MHz
             sim.add_testbench(testbench)
 
-            vcd_path = "build/" + testbench.__name__ + ".vcd"
+            vcd_path = get_build_dir().with_suffix(".vcd")
+            vcd_path.parent.mkdir(parents=True, exist_ok=True)
 
-            with sim.write_vcd(vcd_path):
+            with sim.write_vcd(str(vcd_path)):
                 sim.run()
 
         return wrapper
 
     return decorator
+
+
+def get_build_dir() -> Path:
+    """
+    Return a directory under build/ named after the currently running pytest test.
+    For example, "build/test_mem_core_hw/test_mem_core__platform45_fpga_to_host_1_2".
+    """
+
+    # test_name is of the form "test_mem_core_hw.py::test_mem_core[platform47-fpga_to_host-1-1024] (call)"
+    test_name = os.environ.get("PYTEST_CURRENT_TEST")
+    if test_name is None:
+        return Path("build")
+
+    # When passing test files to pytest explicitly, PYTEST_CURRENT_TEST will be prefixed with
+    # tests/. For instance, running `pytest tests/test_mem_core_hw.py` sets PYTEST_CURRENT_TEST
+    # to "test_mem_core_hw.py::test_mem_core[platform47-fpga_to_host-1-1024] (call)"
+    dir_name = test_name.removeprefix("tests/")
+
+    dir_name = dir_name.split(" ")[0].replace(".py::", "/")
+    dir_name = dir_name.replace("[", "__").replace("]", "").replace("-", "_")
+    return Path("build") / dir_name

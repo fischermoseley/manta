@@ -19,6 +19,8 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
     "Topic :: Software Development :: Debuggers",
     "Topic :: Software Development :: Embedded Systems",
@@ -31,7 +33,7 @@ dependencies = [
     "amaranth[builtin-yosys]>=0.5.0",
     "PyYAML",
     "pyserial",
-    "liteeth==2023.12",
+    "liteeth==2024.12",
     "pyvcd",
 ]
 

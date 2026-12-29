@@ -7,7 +7,7 @@ from amaranth_boards.nexys4ddr import Nexys4DDRPlatform
 from manta import *
 from tests.utils import (
     check_tools,
-    make_build_dir_if_it_does_not_exist_already,
+    get_build_dir,
 )
 
 
@@ -50,7 +50,7 @@ class LogicAnalyzerCounterTest(Elaboratable):
         return m
 
     def build_and_program(self):
-        self.platform.build(self, do_program=True)
+        self.platform.build(self, do_program=True, build_dir=get_build_dir())
 
     def verify(self):
         self.build_and_program()
@@ -58,16 +58,14 @@ class LogicAnalyzerCounterTest(Elaboratable):
         self.manta.cores.la.triggers = ["probe0 EQ 0"]
         cap = self.manta.cores.la.capture()
 
-        make_build_dir_if_it_does_not_exist_already()
-
         # check that VCD export works
-        cap.export_vcd("build/logic_analyzer_capture.vcd")
+        cap.export_vcd(get_build_dir() / "capture.vcd")
 
         # check that CSV export works
-        cap.export_csv("build/logic_analyzer_capture.csv")
+        cap.export_csv(get_build_dir() / "capture.csv")
 
         # check that Verilog export works
-        cap.export_playback_verilog("build/logic_analzyer_capture_playback.v")
+        cap.export_playback_verilog(get_build_dir() / "playback.v")
 
         # verify that each signal is just a counter modulo the width of the signal
         for p in self.manta.cores.la._probes:
